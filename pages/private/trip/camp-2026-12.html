@@ -265,6 +265,12 @@
   @media (max-width:580px){
     .shop-fab{padding:12px 18px;font-size:14.5px}
   }
+  .checklist{list-style:none;padding-left:0}
+  .checklist li{margin:4px 0}
+  .checklist label{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:12px;cursor:pointer}
+  .checklist label:active{background:rgba(127,127,127,.14)}
+  .checklist input{width:21px;height:21px;flex:0 0 auto;margin:1px 0 0;accent-color:#0a84ff}
+  .checklist input:checked + span{opacity:.45;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -478,7 +484,7 @@
     </div>
     <div class="shiori-sec">
       <h4>当日の買い物（綿半）</h4>
-      <ul class="shiori-list">
+      <ul class="shiori-list checklist" data-checklist="camp-2026-12-shopping">
         <li>肉：牛カルビ/ハラミ300g、豚バラ200g、鶏もも1枚、ウインナー</li>
         <li>冷凍むき海老</li>
         <li>野菜：玉ねぎ、ピーマン、エリンギ、マッシュルーム、ブロッコリー、にんにく</li>
@@ -654,7 +660,7 @@
     </div>
     <div class="shiori-sec">
       <h4>当日に買うもの</h4>
-      <ul class="shop-list">
+      <ul class="shop-list checklist" data-checklist="camp-2026-12-shopping">
         <li>夕食：BBQの肉・野菜、温かい汁物か鍋の材料</li>
         <li>年越しそば</li>
         <li>朝食：パン、卵、ベーコン、コーヒーかスープ</li>
@@ -978,6 +984,36 @@ pdlg.addEventListener('click', function(e){ if (e.target === pdlg) closeProd(); 
 pdlg.addEventListener('close', function(){
   if (prodLastFocus && prodLastFocus.focus) prodLastFocus.focus();
 });
+
+// ---- persistent checklists (localStorage) ----
+(function(){
+  var lists=document.querySelectorAll('[data-checklist]');
+  function load(key){try{return JSON.parse(localStorage.getItem(key)||'{}')}catch(e){return{}}}
+  function save(key,data){try{localStorage.setItem(key,JSON.stringify(data))}catch(e){}}
+  lists.forEach(function(list){
+    var storageKey='checklist:'+location.pathname+':'+list.getAttribute('data-checklist');
+    var state=load(storageKey);
+    list.querySelectorAll(':scope > li').forEach(function(li,index){
+      var text=li.textContent.trim();
+      var itemKey=text||String(index);
+      var label=document.createElement('label');
+      var box=document.createElement('input');
+      var span=document.createElement('span');
+      box.type='checkbox'; box.checked=!!state[itemKey];
+      span.innerHTML=li.innerHTML;
+      label.appendChild(box); label.appendChild(span);
+      li.textContent=''; li.appendChild(label);
+      box.addEventListener('change',function(){
+        state=load(storageKey);
+        if(box.checked) state[itemKey]=true; else delete state[itemKey];
+        save(storageKey,state);
+        document.querySelectorAll('[data-checklist="'+list.getAttribute('data-checklist')+'"] input').forEach(function(other){
+          if(other!==box && other.parentElement.textContent.trim()===text) other.checked=box.checked;
+        });
+      });
+    });
+  });
+})();
 </script>
 </body>
 </html>
